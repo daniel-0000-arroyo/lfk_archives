@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head><meta name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure" content="Made with AI">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b1020">
+  <meta name="description" content="Instala LKF en Microterm desde GitHub sin instalar archivos en tu ordenador.">
+  <title>LKF | Instalación en Microterm</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, -apple-system, Segoe UI, sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: radial-gradient(circle at 85% 5%, #1e3162 0%, #0b1020 48%, #070a13 100%); color: #e9f0ff; min-height:100vh; }
+    main { width: min(760px, calc(100% - 36px)); margin: 0 auto; padding: 64px 0; }
+    .pill { display: inline-block; border: 1px solid #4b65a2; background:#182644; border-radius:99px; padding:7px 13px; color:#b9cefc; font-size:13px; }
+    h1 { font-size: clamp(46px, 9vw, 78px); letter-spacing:-3px; margin:20px 0 0; line-height:1; }
+    .lead { color:#c3cee1; font-size:19px; line-height:1.6; margin:22px 0 28px; }
+    .card { border:1px solid #344460; background:rgba(16,24,43,.92); border-radius:18px; padding:24px; margin:18px 0; box-shadow:0 15px 40px #0002; }
+    h2 { font-size:20px; margin:0 0 10px; }
+    p, li { color:#c1cbe0; line-height:1.65; }
+    label { display:block; font-weight:600; margin:22px 0 8px; }
+    input { width:100%; border:1px solid #526487; padding:13px; border-radius:10px; background:#0b1427; color:white; font:inherit; }
+    input:focus-visible,button:focus-visible,a:focus-visible {outline:3px solid #95bfff; outline-offset:3px;}
+    .hint {font-size:13px; margin-top:7px;}
+    .codebox { display:flex; align-items:center; gap:12px; flex-wrap:wrap; background:#060b14; border:1px solid #2b405c; padding:13px; border-radius:12px; margin-top:14px; }
+    code { font: 14px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace; white-space:pre-wrap; overflow-wrap:anywhere; flex:1; min-width:0; color:#c9ffcf; }
+    button,.cta { display:inline-block; background:#75a7ff; color:#061328; font-weight:750; border:0; border-radius:9px; padding:11px 16px; cursor:pointer; text-decoration:none; font-size:14px; }
+    button:hover,.cta:hover {background:#a6c7ff;}
+    .secondary {background:#1f2d48; color:#e9f0ff; border:1px solid #53698b;}
+    .actions {display:flex;flex-wrap:wrap;gap:12px;margin-top:18px;}
+    ol {padding-left:22px;}
+    footer { color:#9eabc3; text-align:center; font-size:13px; margin-top:36px; }
+    #notice {font-size:14px; min-height:22px; margin:10px 0 0; color:#a9e5b6;}
+  </style>
+</head>
+<body>
+<main>
+  <span class="pill">Terminal app · GitHub · Microterm</span>
+  <h1>LKF<span style="color:#78a9ff">.</span></h1>
+  <p class="lead">Tu aplicación de terminal, ejecutada dentro de Microterm. Copia un comando, pégalo en la máquina virtual y sigue el instalador.</p>
+  <div class="actions">
+    <a class="cta" href="https://microterm.dev/" target="_blank" rel="noopener noreferrer">Abrir Microterm ↗</a>
+    <a class="cta secondary" href="https://github.com/daniel-0000-arroyo/lfk_archives" target="_blank" rel="noopener noreferrer">Ver código en GitHub ↗</a>
+  </div>
+  <section class="card" aria-labelledby="install-title">
+    <h2 id="install-title">01 · Instalar o actualizar</h2>
+    <p>Ejecuta este comando en la terminal de Microterm. Descarga el instalador desde el repositorio oficial. Podrás elegir el nombre durante la instalación (por defecto, LKF).</p>
+    <div class="codebox"><code id="install-command">curl -fSL https://raw.githubusercontent.com/daniel-0000-arroyo/lfk_archives/main/install.sh -o install.sh &amp;&amp; sh install.sh</code><button type="button" data-copy="install-command">Copiar</button></div>
+    <p class="hint">Por seguridad, puedes descargar primero el archivo y revisarlo con <code>cat install.sh</code> antes de ejecutarlo.</p>
+  </section>
+  <section class="card" aria-labelledby="run-title">
+    <h2 id="run-title">02 · Iniciar la aplicación</h2>
+    <label for="app-name">¿Qué nombre elegiste al instalarla?</label>
+    <input id="app-name" type="text" value="LKF" maxlength="48" spellcheck="false" autocomplete="off" aria-describedby="name-help">
+    <p class="hint" id="name-help">El nombre predeterminado es LKF. Admite letras, números, guiones y guiones bajos.</p>
+    <div class="codebox"><code id="run-command">lkf</code><button type="button" data-copy="run-command">Copiar</button></div>
+    <p class="hint">Si el comando no se encuentra, activa el PATH en esa terminal con <code>. "$HOME/.profile"</code>.</p>
+    <p id="notice" role="status" aria-live="polite"></p>
+  </section>
+  <section class="card" aria-labelledby="steps-title">
+    <h2 id="steps-title">03 · Pasos rápidos</h2>
+    <ol>
+      <li>Abre Microterm con el botón de arriba.</li>
+      <li>Copia el comando de instalación y pégalo en su terminal.</li>
+      <li>Elige un nombre o pulsa Enter para usar <strong>LKF</strong>.</li>
+      <li>Responde a la pregunta de inicio del instalador.</li>
+      <li>Para volver a abrirla, escribe el comando que aparece arriba.</li>
+    </ol>
+    <p>Los archivos y Python se ejecutan dentro de la VM de Microterm, no en GitHub Pages. La instalación depende de la disponibilidad de Python y de las librerías para RISC-V64.</p>
+  </section>
+  <footer>LKF · Proyecto alojado en GitHub. Esta web solo muestra instrucciones; no ejecuta la aplicación.</footer>
+</main>
+<script>
+(() => {
+ const root=document.querySelector('main');
+ const input=root.querySelector('#app-name');
+ const run=root.querySelector('#run-command');
+ const notice=root.querySelector('#notice');
+ const buttons=root.querySelectorAll('[data-copy]');
+ function update() {
+   const value=input.value.trim();
+   if(value && !/^[A-Za-z0-9_-]+$/.test(value) || value.startsWith('-')) {
+     run.textContent='Nombre no válido';
+     notice.textContent='Usa solo letras, números, _ o -, y no empieces por -.';
+     return false;
+   }
+   const command=(value || 'LKF').toLowerCase();
+   run.textContent=command;
+   notice.textContent='';
+   return true;
+ }
+ input.addEventListener('input',update);
+ buttons.forEach(button=>button.addEventListener('click',async()=>{
+   const target=root.querySelector('#'+button.dataset.copy);
+   if(target===run && !update())return;
+   const text=target.textContent;
+   try {
+     await navigator.clipboard.writeText(text);
+     const original=button.textContent;
+     button.textContent='¡Copiado!';
+     notice.textContent='Comando copiado al portapapeles.';
+     setTimeout(()=>button.textContent=original,1800);
+   } catch(e) {
+     notice.textContent='No se pudo copiar automáticamente: selecciona el comando y cópialo manualmente.';
+   }
+ }));
+ update();
+})();
+</script>
+</body>
+</html>

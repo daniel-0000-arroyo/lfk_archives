@@ -5,12 +5,12 @@ set -eu
 #             LKF INSTALLER
 # ==========================================
 
-# CONFIGURACION
-REPO="TU_USUARIO/TU_REPOSITORIO"
+REPO="daniel-0000-arroyo/lfk_archives"
 BRANCH="main"
 
 BASE_URL="https://raw.githubusercontent.com/$REPO/$BRANCH"
 
+DEFAULT_NAME="LKF"
 BIN_DIR="$HOME/.local/bin"
 
 clear 2>/dev/null || true
@@ -19,7 +19,8 @@ echo "=========================================="
 echo "              LKF INSTALLER"
 echo "=========================================="
 echo ""
-echo "Bienvenido al instalador de LKF"
+echo "Repositorio: $REPO"
+echo "Bienvenido al instalador de LKF."
 echo ""
 
 # ==========================================
@@ -31,22 +32,20 @@ while true; do
     printf "Nombre de la aplicacion [LKF]: "
 
     if ! read -r APP_NAME; then
-        echo "No se pudo leer el nombre."
+        echo "ERROR: No se pudo leer el nombre."
         exit 1
     fi
 
-    APP_NAME="${APP_NAME:-LKF}"
+    APP_NAME="${APP_NAME:-$DEFAULT_NAME}"
 
     case "$APP_NAME" in
         *[!a-zA-Z0-9_-]*)
             echo "Nombre invalido."
             echo "Utiliza letras, numeros, _ o -."
             ;;
-
         -*)
             echo "El nombre no puede empezar por -."
             ;;
-
         *)
             break
             ;;
@@ -54,57 +53,62 @@ while true; do
 
 done
 
-COMMAND_NAME=$(printf '%s' "$APP_NAME" | tr '[:upper:]' '[:lower:]')
+COMMAND_NAME=$(
+    printf '%s' "$APP_NAME" |
+    tr '[:upper:]' '[:lower:]'
+)
 
 APP_DIR="$HOME/$APP_NAME"
+LAUNCHER="$BIN_DIR/$COMMAND_NAME"
 
 echo ""
 echo "=========================================="
-echo " CONFIGURACION"
+echo "             CONFIGURACION"
 echo "=========================================="
 echo ""
 echo "Nombre: $APP_NAME"
-echo "Carpeta: $APP_DIR"
+echo "Directorio: $APP_DIR"
 echo "Comando: $COMMAND_NAME"
 echo ""
 
 # ==========================================
-# 2. COMPROBAR DEPENDENCIAS DEL SISTEMA
+# 2. COMPROBAR HERRAMIENTAS
 # ==========================================
 
-echo "[1/6] Comprobando herramientas..."
+echo "[1/7] Comprobando herramientas..."
 
 if ! command -v curl >/dev/null 2>&1; then
     echo "ERROR: curl no esta instalado."
     exit 1
 fi
 
-if ! command -v python3 >/dev/null 2>&1; then
+install_python() {
 
-    echo "Python no encontrado."
-    echo "Intentando instalar Python..."
-
-    if command -v apk >/dev/null 2>&1; then
-
-        if [ "$(id -u)" -eq 0 ]; then
-            apk add python3 py3-pip py3-virtualenv
-        elif command -v sudo >/dev/null 2>&1; then
-            sudo apk add python3 py3-pip py3-virtualenv
-        elif command -v doas >/dev/null 2>&1; then
-            doas apk add python3 py3-pip py3-virtualenv
-        else
-            echo "ERROR: Se necesitan permisos para instalar Python."
-            exit 1
-        fi
-
-    else
+    if ! command -v apk >/dev/null 2>&1; then
         echo "ERROR: No se encontro apk."
-        exit 1
+        return 1
     fi
 
+    if [ "$(id -u)" -eq 0 ]; then
+        apk add python3 py3-pip py3-virtualenv
+
+    elif command -v sudo >/dev/null 2>&1; then
+        sudo apk add python3 py3-pip py3-virtualenv
+
+    elif command -v doas >/dev/null 2>&1; then
+        doas apk add python3 py3-pip py3-virtualenv
+
+    else
+        echo "ERROR: No hay permisos para instalar Python."
+        return 1
+    fi
+}
+
+if ! command -v python3 >/dev/null 2>&1; then
+    echo "Python no encontrado."
+    install_python
 fi
 
-echo "Python encontrado:"
 python3 --version
 
 # ==========================================
@@ -112,7 +116,7 @@ python3 --version
 # ==========================================
 
 echo ""
-echo "[2/6] Preparando directorios..."
+echo "[2/7] Preparando directorios..."
 
 mkdir -p "$APP_DIR"
 mkdir -p "$BIN_DIR"
@@ -120,31 +124,37 @@ mkdir -p "$BIN_DIR"
 cd "$APP_DIR"
 
 # ==========================================
-# 4. DESCARGAR ARCHIVOS
+# 4. DESCARGAR APLICACION
 # ==========================================
 
 echo ""
-echo "[3/6] Descargando aplicacion..."
+echo "[3/7] Descargando LKF desde GitHub..."
 
 curl -fSL \
     "$BASE_URL/app.py" \
     -o app.py.new
 
-curl -fSL \
+if ! curl -fSL \
     "$BASE_URL/requirements.txt" \
-    -o requirements.txt.new
+    -o requirements.txt.new; then
+
+    rm -f app.py.new requirements.txt.new
+
+    echo "ERROR: Fallo al descargar dependencias."
+    exit 1
+fi
 
 mv app.py.new app.py
 mv requirements.txt.new requirements.txt
 
-echo "Archivos descargados."
+echo "Descarga completada."
 
 # ==========================================
-# 5. ENTORNO VIRTUAL
+# 5. CREAR ENTORNO VIRTUAL
 # ==========================================
 
 echo ""
-echo "[4/6] Preparando Python..."
+echo "[4/7] Configurando Python..."
 
 if [ ! -x ".venv/bin/python" ]; then
 
@@ -153,27 +163,25 @@ if [ ! -x ".venv/bin/python" ]; then
         echo "Intentando utilizar virtualenv..."
 
         if ! python3 -m virtualenv .venv; then
-            echo "ERROR: No se pudo crear el entorno virtual."
+            echo "ERROR: No se pudo crear el entorno."
             exit 1
         fi
 
     fi
-
 fi
 
-echo ""
-echo "[5/6] Instalando dependencias..."
+echo "Instalando dependencias..."
 
 .venv/bin/python -m pip install -r requirements.txt
 
+echo "Dependencias instaladas."
+
 # ==========================================
-# 6. CREAR COMANDO DE EJECUCION
+# 6. CREAR LANZADOR
 # ==========================================
 
 echo ""
-echo "[6/6] Creando lanzador..."
-
-LAUNCHER="$BIN_DIR/$COMMAND_NAME"
+echo "[5/7] Creando comando..."
 
 cat > "$LAUNCHER" <<EOF
 #!/bin/sh
@@ -181,7 +189,7 @@ cat > "$LAUNCHER" <<EOF
 APP_DIR="\$HOME/$APP_NAME"
 
 if [ ! -f "\$APP_DIR/app.py" ]; then
-    echo "ERROR: No se encontro $APP_NAME."
+    echo "ERROR: No se encontro la aplicacion."
     exit 1
 fi
 
@@ -192,50 +200,206 @@ EOF
 
 chmod +x "$LAUNCHER"
 
+echo "Comando creado: $COMMAND_NAME"
+
 # ==========================================
-# 7. FINALIZAR INSTALACION
+# 7. CONFIGURAR PATH
 # ==========================================
 
 echo ""
-echo "=========================================="
-echo "       INSTALACION COMPLETADA"
-echo "=========================================="
-echo ""
-echo "Aplicacion: $APP_NAME"
-echo "Directorio: $APP_DIR"
-echo "Comando disponible: $COMMAND_NAME"
-echo ""
-echo "Para iniciar la aplicacion:"
-echo ""
-echo "  $LAUNCHER"
-echo ""
+echo "[6/7] Configurando PATH..."
+
+PATH_LINE='export PATH="$HOME/.local/bin:$PATH"'
+
+add_path_to_file() {
+
+    CONFIG_FILE="$1"
+
+    touch "$CONFIG_FILE"
+
+    if ! grep -Fqx "$PATH_LINE" "$CONFIG_FILE"; then
+        printf '\n# LKF - Application launcher\n' >> "$CONFIG_FILE"
+        printf '%s\n' "$PATH_LINE" >> "$CONFIG_FILE"
+    fi
+}
+
+add_path_to_file "$HOME/.profile"
+
+if [ -f "$HOME/.bashrc" ]; then
+    add_path_to_file "$HOME/.bashrc"
+fi
+
+add_path_to_file "$HOME/.ashrc"
+
+ENV_LINE='export ENV="$HOME/.ashrc"'
+
+if ! grep -Fqx "$ENV_LINE" "$HOME/.profile"; then
+    printf '\n# LKF - Ash configuration\n' >> "$HOME/.profile"
+    printf '%s\n' "$ENV_LINE" >> "$HOME/.profile"
+fi
 
 case ":$PATH:" in
     *":$BIN_DIR:"*)
-        echo "Tambien puedes escribir: $COMMAND_NAME"
         ;;
     *)
-        echo "Para usar el comando corto en esta terminal:"
-        echo "  export PATH=\"\$HOME/.local/bin:\$PATH\""
-        echo ""
-        echo "Despues podras escribir: $COMMAND_NAME"
+        PATH="$BIN_DIR:$PATH"
+        export PATH
         ;;
 esac
 
+echo "PATH configurado."
+
 # ==========================================
-# 8. EJECUTAR APLICACION
+# 8. VERIFICAR INSTALACION
 # ==========================================
 
 echo ""
-printf "Iniciar ahora? [S/n]: "
+echo "[7/7] Verificando instalacion..."
+
+if [ ! -x "$LAUNCHER" ]; then
+    echo "ERROR: No se pudo crear el lanzador."
+    exit 1
+fi
+
+if [ ! -f "$APP_DIR/app.py" ]; then
+    echo "ERROR: No se encontro app.py."
+    exit 1
+fi
+
+echo "Verificacion completada."
+
+# ==========================================
+# 9. INSTRUCCIONES FINALES
+# ==========================================
+
+show_instructions() {
+
+    echo ""
+    echo "=========================================="
+    echo "        LKF - INSTALLATION GUIDE"
+    echo "=========================================="
+    echo ""
+    echo "INSTALACION COMPLETADA"
+    echo ""
+    echo "Nombre: $APP_NAME"
+    echo "Repositorio: $REPO"
+    echo "Directorio: $APP_DIR"
+    echo "Comando: $COMMAND_NAME"
+    echo ""
+
+    echo "------------------------------------------"
+    echo " 1. EJECUTAR LA APLICACION"
+    echo "------------------------------------------"
+    echo ""
+    echo "Abre una terminal y escribe:"
+    echo ""
+    echo "   $COMMAND_NAME"
+    echo ""
+    echo "Si el comando no funciona todavia:"
+    echo ""
+    echo '   . "$HOME/.profile"'
+    echo ""
+    echo "Despues ejecuta:"
+    echo ""
+    echo "   $COMMAND_NAME"
+    echo ""
+
+    echo "------------------------------------------"
+    echo " 2. EJECUCION DIRECTA"
+    echo "------------------------------------------"
+    echo ""
+    echo "Tambien puedes ejecutar:"
+    echo ""
+    echo "   $LAUNCHER"
+    echo ""
+
+    echo "------------------------------------------"
+    echo " 3. ACTUALIZAR LA APLICACION"
+    echo "------------------------------------------"
+    echo ""
+    echo "Para actualizar, descarga nuevamente"
+    echo "el instalador desde GitHub:"
+    echo ""
+    echo "   curl -fSL $BASE_URL/install.sh -o install.sh"
+    echo ""
+    echo "Revisa el archivo descargado:"
+    echo ""
+    echo "   cat install.sh"
+    echo ""
+    echo "Y ejecutalo:"
+    echo ""
+    echo "   sh install.sh"
+    echo ""
+    echo "Selecciona el mismo nombre de instalacion."
+    echo ""
+
+    echo "------------------------------------------"
+    echo " 4. UBICACION DE LOS ARCHIVOS"
+    echo "------------------------------------------"
+    echo ""
+    echo "Directorio:"
+    echo ""
+    echo "   $APP_DIR"
+    echo ""
+    echo "Archivo principal:"
+    echo ""
+    echo "   $APP_DIR/app.py"
+    echo ""
+
+    echo "------------------------------------------"
+    echo " 5. DESINSTALAR"
+    echo "------------------------------------------"
+    echo ""
+    echo "Para eliminar esta instalacion:"
+    echo ""
+    echo "   rm -ri \"$APP_DIR\""
+    echo ""
+    echo "Para eliminar su lanzador:"
+    echo ""
+    echo "   rm -i \"$LAUNCHER\""
+    echo ""
+    echo "Nota: estas acciones eliminan los"
+    echo "archivos indicados, no Python."
+    echo ""
+
+    echo "------------------------------------------"
+    echo " 6. AYUDA"
+    echo "------------------------------------------"
+    echo ""
+    echo "Si la aplicacion no inicia, prueba:"
+    echo ""
+    echo "   $APP_DIR/.venv/bin/python $APP_DIR/app.py"
+    echo ""
+    echo "Comprueba tambien tu conexion a Internet"
+    echo "y la disponibilidad de la API."
+    echo ""
+
+    echo "=========================================="
+    echo "              LKF READY"
+    echo "=========================================="
+    echo ""
+}
+
+show_instructions
+
+# ==========================================
+# 10. INICIAR APLICACION
+# ==========================================
+
+echo ""
+printf "Deseas iniciar $APP_NAME ahora? [S/n]: "
 
 if ! read -r START_NOW; then
     START_NOW="n"
 fi
 
 case "$START_NOW" in
+
     n|N|no|NO)
+        echo ""
         echo "Instalacion finalizada."
+        echo ""
+        echo "Para iniciar: $COMMAND_NAME"
         ;;
 
     *)
@@ -243,6 +407,7 @@ case "$START_NOW" in
         echo "Iniciando $APP_NAME..."
         echo ""
 
-        exec "$LAUNCHER"
+        "$LAUNCHER"
         ;;
+
 esac
